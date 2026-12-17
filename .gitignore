@@ -1,0 +1,18 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+
+# Dataset and large training artifacts
+data/*
+!data/.gitkeep
+*.pt
+*.pth
+*.ckpt
+
+# Generated outputs (commit selected report figures/logs explicitly)
+results/*
+!results/plots/.gitkeep
+!experiments/.gitkeep
