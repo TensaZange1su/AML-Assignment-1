@@ -1,6 +1,4 @@
-
 import numpy as np
-
 
 class SoftmaxCrossEntropy:
     """Numerically stable Softmax Cross-Entropy loss."""

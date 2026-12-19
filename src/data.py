@@ -68,29 +68,47 @@ def random_split(labels, val_ratio=0.2, seed=SEED):
     return train_idx, val_idx
 
 
-def inferred_track_ids(paths, block_size=30):
-    """
-    Provisional grouping based on filename order.
-    These are NOT verified physical track IDs.
-    """
-    return np.arange(len(paths)) // block_size
+def inferred_track_ids(paths):
+    """Extract track IDs from GTSRB filenames."""
+    track_ids = []
+
+    for path in paths:
+        file_path = Path(path)
+
+        class_id = file_path.parent.name
+        track_id = file_path.stem.split("_")[0]
+
+        track_ids.append(f"{class_id}_{track_id}")
+
+    return np.asarray(track_ids)
 
 
 def grouped_split(labels, groups, val_ratio=0.2, seed=SEED):
-    """Split data by groups to prevent group overlap."""
-    from sklearn.model_selection import GroupShuffleSplit
+    """Split tracks within each class without track overlap."""
+    rng = np.random.default_rng(seed)
 
-    indices = np.arange(len(labels))
-    splitter = GroupShuffleSplit(
-        n_splits=1,
-        test_size=val_ratio,
-        random_state=seed
-    )
+    train_indices = []
+    val_indices = []
 
-    train_idx, val_idx = next(
-        splitter.split(indices, labels, groups)
-    )
-    return train_idx, val_idx
+    for class_id in np.unique(labels):
+        class_groups = np.unique(groups[labels == class_id])
+        shuffled_groups = rng.permutation(class_groups)
+
+        val_count = max(1, round(len(class_groups) * val_ratio))
+
+        val_groups = shuffled_groups[:val_count]
+        class_mask = np.isin(groups, class_groups)
+
+        class_indices = np.flatnonzero(class_mask)
+        val_mask = np.isin(groups[class_indices], val_groups)
+
+        val_indices.extend(class_indices[val_mask])
+        train_indices.extend(class_indices[~val_mask])
+
+    train_indices = rng.permutation(train_indices)
+    val_indices = rng.permutation(val_indices)
+
+    return train_indices, val_indices
 
 
 def make_splits(labels, paths, val_ratio=0.2, seed=SEED):

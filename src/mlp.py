@@ -120,6 +120,99 @@ class NumPyMLP:
                 index = weight_layers.index(layer)
                 param.grad += reg_grads[index]
 
+    def train_batch(self, X, y, optimizer):
+        """Run one training step."""
+        logits = self.forward(X, training=True)
+        loss = self.compute_loss(logits, y)
+
+        self.backward()
+        optimizer.step()
+
+        return float(loss)
+
+    def evaluate(self, X, y):
+        """Evaluate loss and accuracy."""
+        logits = self.forward(X, training=False)
+        loss = self.compute_loss(logits, y)
+
+        predictions = np.argmax(logits, axis=1)
+        accuracy = np.mean(predictions == y)
+
+        return {
+            "loss": float(loss),
+            "accuracy": float(accuracy)
+        }
+
+    def fit(
+        self,
+        X,
+        y,
+        optimizer,
+        epochs=20,
+        batch_size=32,
+        seed=2807,
+        verbose=True
+    ):
+        """Train the model using shuffled mini-batches."""
+        X = np.asarray(X)
+        y = np.asarray(y, dtype=np.int64)
+
+        if len(X) != len(y):
+            raise ValueError("X and y must have the same length.")
+
+        if len(X) == 0 or batch_size <= 0 or epochs <= 0:
+            raise ValueError("Invalid training data or parameters.")
+
+        rng = np.random.default_rng(seed)
+
+        history = {
+            "train_loss": [],
+            "train_accuracy": []
+        }
+
+        for epoch in range(1, epochs + 1):
+            indices = rng.permutation(len(X))
+
+            batches = [
+                indices[i:i + batch_size]
+                for i in range(0, len(X), batch_size)
+            ]
+
+            # Avoid a final batch containing only one sample.
+            if len(batches) > 1 and len(batches[-1]) == 1:
+                batches[-2] = np.concatenate(
+                    [batches[-2], batches[-1]]
+                )
+                batches.pop()
+
+            batch_losses = []
+
+            for batch_indices in batches:
+                loss = self.train_batch(
+                    X[batch_indices],
+                    y[batch_indices],
+                    optimizer
+                )
+                batch_losses.append(loss)
+
+            metrics = self.evaluate(X, y)
+
+            history["train_loss"].append(
+                float(np.mean(batch_losses))
+            )
+            history["train_accuracy"].append(
+                metrics["accuracy"]
+            )
+
+            if verbose:
+                print(
+                    f"Epoch {epoch:02d}/{epochs} | "
+                    f"Loss: {history['train_loss'][-1]:.4f} | "
+                    f"Accuracy: {metrics['accuracy']:.2%}"
+                )
+
+        return history
+
     def predict(self, X):
         logits = self.forward(X, training=False)
         return np.argmax(logits, axis=1)
