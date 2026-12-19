@@ -1,0 +1,6 @@
+﻿experiment,split,dropout,l2,learning_rate,batch_size,epochs,best_epoch,best_val_accuracy
+Experiment 1,track-level,0.3,0.0001,0.001,128,10,9,0.7809
+Experiment 2,track-level,0.5,0.0001,0.001,128,10,9,0.7892
+Experiment 3,track-level,0.5,0.0001,0.0005,128,10,10,0.7752
+Experiment 4,random,0.5,0.0001,0.001,128,10,10,0.9229
+Experiment 5,track-level,0.5,0.0001,0.001,128,20,12,0.8108

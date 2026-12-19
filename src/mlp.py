@@ -130,30 +130,46 @@ class NumPyMLP:
 
         return float(loss)
 
-    def evaluate(self, X, y):
-        """Evaluate loss and accuracy."""
-        logits = self.forward(X, training=False)
-        loss = self.compute_loss(logits, y)
+    def evaluate(self, X, y, batch_size=256):
+        """Evaluate loss and accuracy using mini-batches."""
+        X = np.asarray(X)
+        y = np.asarray(y, dtype=np.int64)
 
-        predictions = np.argmax(logits, axis=1)
-        accuracy = np.mean(predictions == y)
+        if len(X) != len(y) or len(X) == 0:
+            raise ValueError("Invalid evaluation data.")
+
+        total_loss = 0.0
+        correct = 0
+
+        for start in range(0, len(X), batch_size):
+            X_batch = X[start:start + batch_size]
+            y_batch = y[start:start + batch_size]
+
+            logits = self.forward(X_batch, training=False)
+            loss = self.compute_loss(logits, y_batch)
+
+            predictions = np.argmax(logits, axis=1)
+
+            total_loss += loss * len(y_batch)
+            correct += np.sum(predictions == y_batch)
 
         return {
-            "loss": float(loss),
-            "accuracy": float(accuracy)
+            "loss": float(total_loss / len(X)),
+            "accuracy": float(correct / len(X))
         }
 
     def fit(
-        self,
-        X,
-        y,
-        optimizer,
-        epochs=20,
-        batch_size=32,
-        seed=2807,
-        verbose=True
+            self,
+            X,
+            y,
+            optimizer,
+            epochs=20,
+            batch_size=32,
+            seed=2807,
+            validation_data=None,
+            verbose=True
     ):
-        """Train the model using shuffled mini-batches."""
+        """Train the model and restore the best validation checkpoint."""
         X = np.asarray(X)
         y = np.asarray(y, dtype=np.int64)
 
@@ -167,8 +183,15 @@ class NumPyMLP:
 
         history = {
             "train_loss": [],
-            "train_accuracy": []
+            "train_accuracy": [],
+            "val_loss": [],
+            "val_accuracy": []
         }
+
+        best_val_accuracy = -1.0
+        best_params = None
+        best_bn_stats = None
+        best_epoch = None
 
         for epoch in range(1, epochs + 1):
             indices = rng.permutation(len(X))
@@ -178,11 +201,8 @@ class NumPyMLP:
                 for i in range(0, len(X), batch_size)
             ]
 
-            # Avoid a final batch containing only one sample.
             if len(batches) > 1 and len(batches[-1]) == 1:
-                batches[-2] = np.concatenate(
-                    [batches[-2], batches[-1]]
-                )
+                batches[-2] = np.concatenate([batches[-2], batches[-1]])
                 batches.pop()
 
             batch_losses = []
@@ -195,23 +215,76 @@ class NumPyMLP:
                 )
                 batch_losses.append(loss)
 
-            metrics = self.evaluate(X, y)
+            train_metrics = self.evaluate(X, y)
 
-            history["train_loss"].append(
-                float(np.mean(batch_losses))
-            )
-            history["train_accuracy"].append(
-                metrics["accuracy"]
-            )
+            history["train_loss"].append(float(np.mean(batch_losses)))
+            history["train_accuracy"].append(train_metrics["accuracy"])
+
+            if validation_data is not None:
+                X_val, y_val = validation_data
+                val_metrics = self.evaluate(X_val, y_val)
+
+                history["val_loss"].append(val_metrics["loss"])
+                history["val_accuracy"].append(val_metrics["accuracy"])
+
+                if val_metrics["accuracy"] > best_val_accuracy:
+                    best_val_accuracy = val_metrics["accuracy"]
+                    best_epoch = epoch
+
+                    best_params = [
+                        param.data.copy()
+                        for param in self.params
+                    ]
+
+                    best_bn_stats = [
+                        (
+                            self.bn1.running_mean.copy(),
+                            self.bn1.running_var.copy()
+                        ),
+                        (
+                            self.bn2.running_mean.copy(),
+                            self.bn2.running_var.copy()
+                        )
+                    ]
+
+            if verbose:
+                message = (
+                    f"Epoch {epoch:02d}/{epochs} | "
+                    f"Loss: {history['train_loss'][-1]:.4f} | "
+                    f"Accuracy: {train_metrics['accuracy']:.2%}"
+                )
+
+                if validation_data is not None:
+                    message += (
+                        f" | Val Loss: {history['val_loss'][-1]:.4f}"
+                        f" | Val Accuracy: "
+                        f"{history['val_accuracy'][-1]:.2%}"
+                    )
+
+                print(message)
+
+        if best_params is not None:
+            for param, best_data in zip(self.params, best_params):
+                param.data[...] = best_data
+
+            self.bn1.running_mean[...] = best_bn_stats[0][0]
+            self.bn1.running_var[...] = best_bn_stats[0][1]
+
+            self.bn2.running_mean[...] = best_bn_stats[1][0]
+            self.bn2.running_var[...] = best_bn_stats[1][1]
+
+            history["best_epoch"] = best_epoch
+            history["best_val_accuracy"] = best_val_accuracy
 
             if verbose:
                 print(
-                    f"Epoch {epoch:02d}/{epochs} | "
-                    f"Loss: {history['train_loss'][-1]:.4f} | "
-                    f"Accuracy: {metrics['accuracy']:.2%}"
+                    f"\nBest checkpoint restored: "
+                    f"epoch {best_epoch}, "
+                    f"validation accuracy {best_val_accuracy:.2%}"
                 )
 
         return history
+
 
     def predict(self, X):
         logits = self.forward(X, training=False)
