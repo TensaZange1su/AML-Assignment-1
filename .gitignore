@@ -16,3 +16,7 @@ data/*
 results/*
 !results/plots/.gitkeep
 !experiments/.gitkeep
+
+# Notebook-local generated data and experiment outputs
+notebooks/data/
+notebooks/experiments/

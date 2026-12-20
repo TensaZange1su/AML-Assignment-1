@@ -1,0 +1,26 @@
+{
+    "dataset": "GTSRB",
+    "num_classes": 43,
+    "train_samples": 21360,
+    "validation_samples": 5280,
+    "test_samples": 12630,
+    "experiments": {
+        "baseline": {
+            "best_val_accuracy": 97.4242
+        },
+        "strong_augmentation": {
+            "best_val_accuracy": 97.6705
+        },
+        "mild_augmentation": {
+            "best_epoch": 17,
+            "best_val_accuracy": 98.3712,
+            "test_accuracy": 97.9731,
+            "test_loss": 0.069,
+            "correct_predictions": 12374,
+            "incorrect_predictions": 256,
+            "training_time_seconds": 953.4
+        }
+    },
+    "target_test_accuracy": 98.85,
+    "target_reached": false
+}
