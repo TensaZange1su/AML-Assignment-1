@@ -28,7 +28,7 @@ class NumPyCNN:
             32 * 8 * 8, 256, seed=seed + 2
         )
         self.relu3 = ReLU()
-        self.dropout = Dropout(p=0.5, seed=seed + 4)
+        self.dropout = Dropout(p=0.6, seed=seed+4)
         self.fc2 = FullyConnected(
             256, num_classes, seed=seed + 3
         )
