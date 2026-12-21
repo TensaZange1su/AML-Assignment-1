@@ -1,0 +1,5 @@
+architecture,final_train_accuracy,final_validation_accuracy,training_time_seconds,regions_epoch_0,regions_epoch_1,regions_epoch_5,regions_epoch_20,regions_epoch_150
+"1 hidden layer, width 8",0.97625,0.949999988079071,5.487733900023159,27,21,26,30,29
+"1 hidden layer, width 32",0.98,0.9449999928474426,7.545819399994798,304,298,295,287,296
+"1 hidden layer, width 128",0.98,0.9449999928474426,13.602909400011413,4222,4144,4163,3945,3637
+"2 hidden layers, width 16",0.98125,0.9449999928474426,7.673121800005902,216,229,290,301,352
