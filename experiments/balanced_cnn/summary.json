@@ -1,0 +1,22 @@
+{
+    "experiment": "Balanced CNN",
+    "seed": 2807,
+    "epochs": 40,
+    "best_epoch": 28,
+    "best_validation_accuracy": 0.9990615615615616,
+    "final_validation_accuracy": 0.9986861861861862,
+    "final_train_accuracy": 1.0,
+    "final_validation_loss": 0.010470943363215737,
+    "validation_accuracy": 0.9990615615615616,
+    "balanced_accuracy": 0.998642257290513,
+    "training_time_seconds": 76.20939898490906,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "scheduler": "CosineAnnealingLR",
+    "batch_size": 128,
+    "sampler": "WeightedRandomSampler",
+    "validation_samples": 5328,
+    "errors": 5,
+    "target_validation_accuracy": 0.9885
+}
