@@ -1,6 +1,6 @@
-# Advanced Machine Learning — Assignment 1
+# Advanced Machine Learning - Assignment 1
 
-**Course:** AML52-EN  
+**Course:** AML
 **Student ID suffix:** 2807  
 **Random seed:** 2807  
 **MLP hidden size:** 170
@@ -9,7 +9,7 @@
 
 This repository contains the implementation and experiments for Advanced Machine Learning Assignment 1.
 
-The project covers neural network components implemented from scratch using NumPy, convolutional neural network operations, and image classification on the German Traffic Sign Recognition Benchmark (GTSRB).
+The project covers neural network components implemented from scratch using NumPy, convolutional neural network operations, PyTorch-based image classification, and ReLU decision-region analysis on the German Traffic Sign Recognition Benchmark (GTSRB).
 
 ## Project Structure
 
@@ -21,7 +21,9 @@ assignment-1/
 │   ├── 02_NumPy_MLP_Training.ipynb
 │   ├── 11_conv2d_validation.ipynb
 │   ├── 12_NumPy_CNN.ipynb
-│   └── 13_PyTorch_CNN.ipynb
+│   ├── 13_PyTorch_CNN.ipynb
+│   ├── 14_ReLU_Geometry.ipynb
+│   └── 15_Experiment_Results.ipynb
 ├── src/
 │   ├── layers.py
 │   ├── losses.py
@@ -32,7 +34,7 @@ assignment-1/
 │   └── cnn.py
 ├── tests/
 ├── experiments/
-│   ├── checkpoints/
+│   ├── balanced_cnn/
 │   └── experiment logs and summaries
 ├── results/
 ├── requirements.txt
@@ -41,59 +43,73 @@ assignment-1/
 
 ## Implemented Components
 
-### NumPy Neural Network
+### NumPy Neural Network (B1)
 
 - Fully connected layers
 - ReLU activation
 - Dropout
 - Batch Normalization
-- Softmax Cross-Entropy loss
+- Numerically stable Softmax Cross-Entropy
 - L2 regularization
 - SGD with momentum
 - Adam optimizer
 - Learning rate scheduling
+- Numerical gradient checking
 
-### NumPy CNN
+### NumPy CNN (B2)
 
-- Convolutional layer using `im2col` and `col2im`
+- Convolution using `im2col` and `col2im`
 - Max pooling
 - Forward and backward propagation
-- Gradient checking
+- Numerical gradient checking
 - Comparison with PyTorch implementations
 
-### PyTorch CNN
+### PyTorch CNN (B3)
 
-A CNN classifier was implemented and trained on GTSRB using PyTorch.
+A CNN classifier was implemented and trained on GTSRB.
 
 Experiments included:
 - Baseline training
 - Strong data augmentation
 - Mild data augmentation
+- Class-imbalance handling using weighted sampling
 - Validation-based checkpoint selection
-- Final test-set evaluation
+- Official test-set evaluation
+
+### ReLU Geometry (B4)
+
+- Comparison of networks with different hidden-layer widths
+- Analysis of linear regions during training
+- Comparison of one-hidden-layer and two-hidden-layer architectures
+- Verification of affine mappings within activation regions
 
 ## Experimental Results
 
 ### NumPy CNN
 
-The best validation accuracy achieved was:
+The best validation accuracy achieved was **90.47%**, using dropout probability 0.6.
 
-**90.47%**
+### PyTorch CNN - Official Test Results
 
-This result was obtained using dropout with probability 0.6.
+| Metric | Mild CNN | Balanced CNN |
+|---|---:|---:|
+| Test accuracy | 97.9731% | **98.3135%** |
+| Correct predictions | 12,374 | **12,417** |
+| Test loss | 0.0690 | **0.0619** |
+| Test samples | 12,630 | 12,630 |
 
-### PyTorch CNN
+The Balanced CNN improved test accuracy by 0.3404 percentage points compared with the Mild CNN.
 
-The best model was obtained with mild data augmentation.
+The required target accuracy of 98.85% was not reached.
 
-| Metric | Result |
-|---|---:|
-| Best validation accuracy | 98.37% |
-| Test accuracy | 97.97% |
-| Test samples | 12,630 |
-| Correct predictions | 12,374 |
+### Balanced CNN - Validation
 
-The target test accuracy of 98.85% was not reached.
+- Best validation accuracy: 99.9062%
+- Best epoch: 28
+- Training time: 76.21 seconds
+- Balanced validation accuracy: 99.8642%
+
+Validation and official test results are reported separately.
 
 ## Dataset
 
@@ -101,7 +117,7 @@ The project uses the German Traffic Sign Recognition Benchmark (GTSRB).
 
 - 43 traffic sign classes
 - RGB images resized to 32 × 32
-- Training and validation split based on track identifiers
+- Training and validation split based on the project configuration
 - Random seed: 2807
 
 The dataset is downloaded locally and is not committed to Git.
@@ -135,6 +151,8 @@ Run the test suite from the project root:
 python -m pytest -v
 ```
 
+The current test suite contains 27 tests covering NumPy layers, convolution, pooling, and gradient-related behavior.
+
 ## Reproducibility
 
 - Random seed: `2807`
@@ -142,6 +160,7 @@ python -m pytest -v
 - GPU acceleration when CUDA is available
 - Experiment histories and selected checkpoints are stored separately
 - Best models are selected using validation performance
+- Training histories and evaluation summaries are saved in the `experiments/` directory
 
 Run notebooks in numerical order where applicable. Some notebooks require the locally downloaded GTSRB dataset.
 
@@ -149,4 +168,20 @@ Run notebooks in numerical order where applicable. Some notebooks require the lo
 
 Downloaded datasets, virtual environments, generated caches, and large model checkpoints are excluded from version control.
 
-Source code, notebooks, experiment logs, and relevant project documentation are tracked in Git.
+Source code, notebooks, experime    nt logs, and relevant project documentation are tracked in Git.
+
+### Bug 1: Input Tensor Shape Mismatch
+
+**Before:** The PyTorch implementation received image tensors in NCHW format `(batch_size, 3, 32, 32)`, while the NumPy MLP expected flattened feature vectors of size 3072. This caused an input dimension mismatch in the first fully connected layer.
+
+**After:** Added an explicit flattening operation before the first fully connected layer, converting each image into a vector of 3072 features.
+
+**Verification:** The forward-pass comparison between NumPy and PyTorch produced a maximum absolute error of `7.02e-14`, satisfying the `1e-6` tolerance.
+
+### Bug 2: Inconsistent Dropout and BatchNorm Computation
+
+**Before:** The NumPy and PyTorch implementations could generate different Dropout masks and use different BatchNorm execution conditions. Consequently, direct output and gradient comparisons were not reliable.
+
+**After:** Synchronized the model parameters, used the same Dropout mask in both implementations, aligned BatchNorm training mode, and performed the comparison using float64 precision.
+
+**Verification:** The maximum loss difference was `4.13e-11`, and the maximum gradient difference was `2.61e-15`. All parameter and gradient comparisons passed the `1e-6` tolerance.
